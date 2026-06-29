@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ojolin Aja - Hitung Otomatis & Tol Mobil</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        ojol: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar untuk performa visual yang bersih */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .tab-active {
+            border-bottom: 3px solid #16a34a;
+            color: #16a34a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans flex flex-col pb-20 md:pb-0">
+
+    <!-- Top Navbar / Header -->
+    <header class="bg-white border-b border-slate-100 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-ojol-500 text-white p-2 rounded-xl shadow-md shadow-ojol-200">
+                    <i data-lucide="bike" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg tracking-tight text-slate-900 flex items-center gap-1">
+                        Ojolin <span class="text-ojol-600">Aja</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Pencatatan pintar, bensin & tol otomatis</p>
+                </div>
+            </div>
+            
+            <!-- Quick Daily Status Tag -->
+            <div id="quick-status" class="bg-ojol-50 border border-ojol-100 text-ojol-700 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-ojol-500 animate-pulse"></span>
+                <span id="quick-net">Rp 0</span> Hari Ini
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-md mx-auto w-full flex-grow px-4 py-5 space-y-6">
+
+        <!-- Target Harian Card -->
+        <div class="bg-gradient-to-br from-ojol-600 to-emerald-700 text-white rounded-3xl p-5 shadow-lg shadow-ojol-100 relative overflow-hidden">
+            <div class="absolute -right-6 -bottom-6 text-ojol-500 opacity-20 pointer-events-none">
+                <i data-lucide="trending-up" class="w-32 h-32"></i>
+            </div>
+            
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-xs text-emerald-100 font-medium tracking-wide uppercase">Laba Bersih Bulan Ini</p>
+                    <h2 id="total-net-monthly" class="text-3xl font-extrabold mt-1">Rp 0</h2>
+                </div>
+                <div class="flex flex-col items-end gap-2">
+                    <button onclick="openTargetModal()" class="bg-white/20 hover:bg-white/30 transition p-2 rounded-xl text-white flex items-center gap-1 text-xs font-semibold">
+                        <i data-lucide="target" class="w-4 h-4"></i>
+                        <span>Target</span>
+                    </button>
+                    <button onclick="openSettingsModal()" class="bg-white/10 hover:bg-white/25 transition p-1.5 rounded-lg text-white flex items-center gap-1 text-[10px]">
+                        <i data-lucide="sliders" class="w-3 h-3"></i>
+                        <span>Atur Bensin & Tarif</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2 mt-4 pt-4 border-t border-white/10">
+                <div class="flex justify-between text-xs text-emerald-100">
+                    <span>Target Bulan ini: <strong id="target-value">Rp 3.000.000</strong></span>
+                    <span id="target-percentage">0%</span>
+                </div>
+                <div class="w-full bg-white/20 rounded-full h-2.5 overflow-hidden">
+                    <div id="target-progress-bar" class="bg-yellow-300 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mini Stats Grid (Gross, Fuel + Toll, Mileage) -->
+        <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                <div class="p-2 bg-blue-50 text-blue-600 rounded-xl w-fit mb-2">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-medium">Kotor</p>
+                    <h3 id="stat-gross" class="text-xs font-bold text-slate-800">Rp 0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                <div class="p-2 bg-rose-50 text-rose-600 rounded-xl w-fit mb-2">
+                    <i data-lucide="fuel" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-medium">Beban Jalan</p>
+                    <h3 id="stat-expense" class="text-xs font-bold text-slate-800">Rp 0</h3>
+                </div>
+            </div>
+            <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+                <div class="p-2 bg-amber-50 text-amber-600 rounded-xl w-fit mb-2">
+                    <i data-lucide="milestone" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <p class="text-[10px] text-slate-400 font-medium">Jarak Tempuh</p>
+                    <h3 id="stat-mileage" class="text-xs font-bold text-slate-800">0 Km</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bulan Rekap -->
+        <div class="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
+                <span class="text-xs font-semibold text-slate-600">Bulan Rekap:</span>
+            </div>
+            <select id="month-filter" onchange="renderApp()" class="bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 rounded-xl py-1.5 px-3 focus:outline-none focus:ring-2 focus:ring-ojol-500">
+                <!-- Diisi otomatis melalui JS -->
+            </select>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-2xl p-1 border border-slate-100 shadow-sm flex">
+            <button onclick="switchTab('dashboard')" id="btn-tab-dashboard" class="flex-1 py-3 text-xs font-bold text-slate-500 flex flex-col items-center gap-1 transition-all rounded-xl hover:bg-slate-50">
+                <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                Dashboard
+            </button>
+            <button onclick="switchTab('tambah-order')" id="btn-tab-tambah-order" class="flex-1 py-3 text-xs font-bold text-slate-500 flex flex-col items-center gap-1 transition-all rounded-xl hover:bg-slate-50">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                + Orderan
+            </button>
+            <button onclick="switchTab('tambah-pengeluaran')" id="btn-tab-tambah-pengeluaran" class="flex-1 py-3 text-xs font-bold text-slate-500 flex flex-col items-center gap-1 transition-all rounded-xl hover:bg-slate-50">
+                <i data-lucide="minus-circle" class="w-4 h-4"></i>
+                + Pengeluaran
+            </button>
+            <button onclick="switchTab('riwayat')" id="btn-tab-riwayat" class="flex-1 py-3 text-xs font-bold text-slate-500 flex flex-col items-center gap-1 transition-all rounded-xl hover:bg-slate-50">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                Riwayat
+            </button>
+        </div>
+
+        <!-- Tab 1: Dashboard -->
+        <section id="tab-dashboard" class="space-y-6">
+            <!-- Summary breakdown -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-ojol-500"></i>
+                    Rincian Kinerja Layanan
+                </h3>
+                
+                <div class="space-y-3">
+                    <!-- Penumpang -->
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-500 mb-1">
+                            <span class="flex items-center gap-1"><i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-500"></i> Penumpang (Gojek / GrabBike dll)</span>
+                            <span id="breakdown-passenger" class="font-bold text-slate-700">Rp 0</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="progress-passenger" class="bg-blue-500 h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Makanan -->
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-500 mb-1">
+                            <span class="flex items-center gap-1"><i data-lucide="soup" class="w-3.5 h-3.5 text-orange-500"></i> Makanan (GoFood / GrabFood dll)</span>
+                            <span id="breakdown-food" class="font-bold text-slate-700">Rp 0</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="progress-food" class="bg-orange-500 h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Barang / Paket -->
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-500 mb-1">
+                            <span class="flex items-center gap-1"><i data-lucide="package" class="w-3.5 h-3.5 text-purple-500"></i> Pengiriman (GoSend / GrabExpress dll)</span>
+                            <span id="breakdown-delivery" class="font-bold text-slate-700">Rp 0</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="progress-delivery" class="bg-purple-500 h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Mobil -->
+                    <div>
+                        <div class="flex justify-between text-xs text-slate-500 mb-1">
+                            <span class="flex items-center gap-1"><i data-lucide="car" class="w-3.5 h-3.5 text-emerald-500"></i> Mobil (GoCar / GrabCar dll)</span>
+                            <span id="breakdown-car" class="font-bold text-slate-700">Rp 0</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-1.5">
+                            <div id="progress-car" class="bg-emerald-500 h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Platform breakdown -->
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4 text-ojol-500"></i>
+                    Pendapatan Bersih per Platform
+                </h3>
+                <div class="grid grid-cols-2 gap-3" id="platform-dominance-list">
+                    <!-- Ditampilkan otomatis -->
+                </div>
+            </div>
+
+            <!-- Active Vehicle Status -->
+            <div class="bg-emerald-50 border border-emerald-100 rounded-3xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 bg-emerald-500 text-white rounded-xl" id="dashboard-vehicle-icon">
+                        <i data-lucide="bike" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-800">Metode Hitung Aktif</h4>
+                        <p id="dashboard-vehicle-text" class="text-[11px] text-slate-500 mt-0.5">Motor (Estimasi: Rp 350 / Km)</p>
+                    </div>
+                </div>
+                <button onclick="openSettingsModal()" class="text-xs text-ojol-600 hover:text-ojol-700 font-bold flex items-center gap-1">
+                    Ubah <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Tab 2: Tambah Orderan -->
+        <section id="tab-tambah-order" class="hidden space-y-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+                    <div class="p-2 bg-ojol-50 text-ojol-600 rounded-lg">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-800">Input Orderan Baru</h3>
+                </div>
+
+                <form id="order-form" onsubmit="saveOrder(event)" class="space-y-4">
+                    <!-- Date Input -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tanggal Kerja</label>
+                        <input type="date" id="order-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ojol-500">
+                    </div>
+
+                    <!-- Platform Selection -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Aplikasi Ojol</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-platform" value="Gojek" checked class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700">Gojek</span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-platform" value="Grab" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700">Grab</span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-platform" value="Maxim" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700">Maxim</span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-platform" value="ShopeeFood" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700">ShopeeFood</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Service Type Selection -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Layanan / Jenis Antaran</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-service" value="Penumpang" checked onchange="toggleTollSection()" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-500"></i> Penumpang
+                                </span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-service" value="Makanan" onchange="toggleTollSection()" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="soup" class="w-3.5 h-3.5 text-orange-500"></i> Makanan
+                                </span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-service" value="Barang" onchange="toggleTollSection()" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="package" class="w-3.5 h-3.5 text-purple-500"></i> Barang/Paket
+                                </span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-ojol-500 [&:has(input:checked)]:bg-ojol-50/50">
+                                <input type="radio" name="order-service" value="Mobil" onchange="toggleTollSection()" class="accent-ojol-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="car" class="w-3.5 h-3.5 text-emerald-500"></i> Mobil
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Gross Earning -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tarif Pendapatan Kotor (Rp)</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                            <input type="number" id="order-gross" placeholder="Contoh: 30000" required oninput="calculateRealtimeNet()" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ojol-500 font-bold">
+                        </div>
+                    </div>
+
+                    <!-- Mileage Input -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Jarak Tempuh (Kilometer)</label>
+                        <div class="relative">
+                            <input type="number" step="0.1" id="order-distance" placeholder="Contoh: 8.5" required oninput="calculateRealtimeNet()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-ojol-500 font-bold">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Km</span>
+                        </div>
+                    </div>
+
+                    <!-- Toll Section (Conditionally shown for Mobile / Mobil category) -->
+                    <div id="toll-section" class="bg-slate-100/70 border border-slate-200 rounded-2xl p-4 space-y-3 hidden transition-all duration-300">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="signpost" class="w-4 h-4 text-blue-600"></i> Lewat Jalan Tol?
+                            </label>
+                            <div class="flex bg-slate-200 rounded-lg p-0.5">
+                                <button type="button" onclick="setTollOption(false)" id="btn-toll-no" class="px-3 py-1 text-xs font-bold rounded-md bg-white text-slate-700 shadow-sm transition">Tidak</button>
+                                <button type="button" onclick="setTollOption(true)" id="btn-toll-yes" class="px-3 py-1 text-xs font-bold rounded-md text-slate-500 transition">Ya</button>
+                            </div>
+                        </div>
+
+                        <!-- Toll Cost Input (Shown if lewat tol is selected) -->
+                        <div id="toll-cost-container" class="hidden space-y-1.5">
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wide">Biaya Tol (Rp)</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                                <input type="number" id="order-toll-cost" placeholder="Contoh: 17500" oninput="calculateRealtimeNet()" class="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Calculation Preview Card -->
+                    <div class="bg-ojol-50/50 border border-ojol-100 rounded-2xl p-4 space-y-2">
+                        <h4 class="text-xs font-bold text-ojol-800 flex items-center gap-1.5">
+                            <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Estimasi Bersih Langsung
+                        </h4>
+                        <div class="grid grid-cols-3 gap-2 text-xs pt-1">
+                            <div>
+                                <p class="text-slate-400 text-[10px]">Beban Bensin:</p>
+                                <p id="preview-fuel" class="font-bold text-rose-600">Rp 0</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 text-[10px]">Beban Tol:</p>
+                                <p id="preview-toll" class="font-bold text-amber-600">Rp 0</p>
+                            </div>
+                            <div>
+                                <p class="text-slate-400 text-[10px]">Pendapatan Bersih:</p>
+                                <p id="preview-net" class="font-bold text-ojol-700">Rp 0</p>
+                            </div>
+                        </div>
+                        <p class="text-[9px] text-slate-400 border-t border-ojol-100/50 pt-1.5">
+                            *Dihitung otomatis: jarak (Km) x tarif bensin per Km + biaya jalan tol jika lewat tol.
+                        </p>
+                    </div>
+
+                    <!-- Optional Note -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Catatan Perjalanan (Opsional)</label>
+                        <input type="text" id="order-note" placeholder="Contoh: Tol diselipin di tunai, CS ramah" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-ojol-500">
+                    </div>
+
+                    <button type="submit" class="w-full bg-ojol-600 hover:bg-ojol-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm mt-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        Simpan & Hitung Bersih
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab 3: Tambah Pengeluaran -->
+        <section id="tab-tambah-pengeluaran" class="hidden space-y-4">
+            <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+                    <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="text-sm font-bold text-slate-800">Input Pengeluaran Lain</h3>
+                </div>
+
+                <form id="expense-form" onsubmit="saveExpense(event)" class="space-y-4">
+                    <!-- Date Input -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tanggal Pengeluaran</label>
+                        <input type="date" id="expense-date" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+
+                    <!-- Category Selection -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Kategori Pengeluaran</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-rose-500 [&:has(input:checked)]:bg-rose-50/50">
+                                <input type="radio" name="expense-category" value="Makan" checked class="accent-rose-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="coffee" class="w-3.5 h-3.5 text-rose-500"></i> Makan & Minum
+                                </span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-rose-500 [&:has(input:checked)]:bg-rose-50/50">
+                                <input type="radio" name="expense-category" value="Servis" class="accent-rose-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="wrench" class="w-3.5 h-3.5 text-rose-500"></i> Servis / Oli
+                                </span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-rose-500 [&:has(input:checked)]:bg-rose-50/50">
+                                <input type="radio" name="expense-category" value="Beli Kuota" class="accent-rose-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="phone-call" class="w-3.5 h-3.5 text-rose-500"></i> Pulsa / Kuota
+                                </span>
+                            </label>
+                            <label class="border-2 border-slate-100 rounded-xl p-3 flex items-center gap-2 cursor-pointer hover:bg-slate-50 transition [&:has(input:checked)]:border-rose-500 [&:has(input:checked)]:bg-rose-50/50">
+                                <input type="radio" name="expense-category" value="Lainnya" class="accent-rose-600">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i data-lucide="more-horizontal" class="w-3.5 h-3.5 text-rose-500"></i> Lainnya
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Expense Cost -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Jumlah Pengeluaran (Rp)</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                            <input type="number" id="expense-cost" placeholder="Contoh: 15000" required class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 font-bold">
+                        </div>
+                    </div>
+
+                    <!-- Note -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Keterangan Tambahan (Opsional)</label>
+                        <input type="text" id="expense-note" placeholder="Contoh: Es kopi es teh siang" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
+
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm mt-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        Simpan Pengeluaran
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Tab 4: Riwayat -->
+        <section id="tab-riwayat" class="hidden space-y-4">
+            <div class="flex items-center justify-between pb-2">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="list-filter" class="w-4 h-4 text-ojol-500"></i>
+                    Semua Transaksi Bulan Ini
+                </h3>
+                <span id="transaction-count" class="text-xs bg-slate-100 text-slate-600 font-semibold px-2.5 py-1 rounded-full">0 Item</span>
+            </div>
+
+            <!-- Transaction List Container -->
+            <div class="space-y-3" id="transaction-list">
+                <!-- Data diisi otomatis oleh renderer -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden bg-white p-8 rounded-3xl border border-slate-100 shadow-sm text-center space-y-3">
+                <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-full flex items-center justify-center mx-auto">
+                    <i data-lucide="info" class="w-8 h-8"></i>
+                </div>
+                <div class="space-y-1">
+                    <h4 class="text-xs font-bold text-slate-800">Belum ada catatan transaksi</h4>
+                    <p class="text-[11px] text-slate-400">Silakan input orderan atau pengeluaran operasionalmu terlebih dahulu.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar for Mobile -->
+    <footer class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 py-2 px-4 shadow-xl z-50 flex justify-around items-center">
+        <button onclick="switchTab('dashboard')" id="nav-btn-dashboard" class="flex flex-col items-center gap-1 text-slate-400 py-1 transition-all">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[9px] font-bold">Beranda</span>
+        </button>
+        <button onclick="switchTab('tambah-order')" id="nav-btn-tambah-order" class="flex flex-col items-center gap-1 text-slate-400 py-1 transition-all">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            <span class="text-[9px] font-bold">Orderan</span>
+        </button>
+        <button onclick="switchTab('tambah-pengeluaran')" id="nav-btn-tambah-pengeluaran" class="flex flex-col items-center gap-1 text-slate-400 py-1 transition-all">
+            <i data-lucide="minus-circle" class="w-5 h-5"></i>
+            <span class="text-[9px] font-bold">Pengeluaran</span>
+        </button>
+        <button onclick="switchTab('riwayat')" id="nav-btn-riwayat" class="flex flex-col items-center gap-1 text-slate-400 py-1 transition-all">
+            <i data-lucide="history" class="w-5 h-5"></i>
+            <span class="text-[9px] font-bold">Riwayat</span>
+        </button>
+    </footer>
+
+    <!-- Target Monthly Modal -->
+    <div id="target-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4 z-50 hidden transition-opacity duration-300">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative transform scale-95 transition-transform duration-300 space-y-4">
+            <button onclick="closeTargetModal()" class="absolute right-4 top-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <div class="p-2 bg-yellow-50 text-yellow-600 rounded-lg">
+                    <i data-lucide="target" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-800">Tentukan Target Bulanan</h3>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Target Bersih Bulan Ini (Rp)</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                    <input type="number" id="target-input-value" placeholder="3000000" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ojol-500">
+                </div>
+            </div>
+            <button onclick="saveTarget()" class="w-full bg-ojol-600 hover:bg-ojol-700 text-white font-bold py-3 px-4 rounded-xl transition text-xs">
+                Simpan Target Baru
+            </button>
+        </div>
+    </div>
+
+    <!-- Vehicle Settings & Fuel Tariff Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm items-center justify-center p-4 z-50 hidden transition-opacity duration-300">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative transform scale-95 transition-transform duration-300 space-y-4">
+            <button onclick="closeSettingsModal()" class="absolute right-4 top-4 p-2 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                    <i data-lucide="sliders" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-sm font-bold text-slate-800">Atur Tarif Bensin Ojol</h3>
+            </div>
+            
+            <div class="space-y-4">
+                <!-- Vehicle Selector -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Jenis Kendaraan Utama</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="selectVehicleType('motor')" id="sett-btn-motor" class="border-2 border-ojol-500 bg-ojol-50/30 rounded-xl p-3 flex flex-col items-center gap-1.5 text-xs font-bold text-slate-700 transition">
+                            <i data-lucide="bike" class="w-6 h-6 text-ojol-600"></i>
+                            Motor
+                        </button>
+                        <button onclick="selectVehicleType('mobil')" id="sett-btn-mobil" class="border-2 border-slate-100 rounded-xl p-3 flex flex-col items-center gap-1.5 text-xs font-bold text-slate-700 transition">
+                            <i data-lucide="car" class="w-6 h-6 text-slate-400"></i>
+                            Mobil
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Custom Cost configuration -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Biaya Bensin per Kilometer (Rp / Km)</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                        <input type="number" id="settings-rate" required class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-16 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-ojol-500">
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">/ Km</span>
+                    </div>
+                    <p class="text-[9px] text-slate-400 mt-1" id="vehicle-preset-hint">
+                        *Rekomendasi preset motor: Rp 350/Km (Pertalite). Preset mobil: Rp 1.100/Km.
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="saveSettings()" class="w-full bg-ojol-600 hover:bg-ojol-700 text-white font-bold py-3 px-4 rounded-xl transition text-xs">
+                Simpan & Update Setelan
+            </button>
+        </div>
+    </div>
+
+    <!-- Alert / Toast Notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400" id="toast-icon"></i>
+        <span id="toast-message">Pesan notifikasi</span>
+    </div>
+
+    <script>
+        // Inisialisasi Database
+        let database = {
+            orders: [],
+            expenses: [],
+            monthlyTarget: 3000000,
+            settings: {
+                vehicle: 'motor',     // motor / mobil
+                fuelRate: 350         // Rp per kilometer
+            }
+        };
+
+        const PRESETS = {
+            motor: { rate: 350 },
+            mobil: { rate: 1100 }
+        };
+
+        let tempSelectedVehicle = 'motor';
+        let currentTab = 'dashboard';
+        let currentMonthFilter = ''; // Format: YYYY-MM
+        let hasTollActive = false;   // State check untuk Toll
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // Load dari local storage
+            const localData = localStorage.getItem('ojolin_aja_automatic_v3');
+            if (localData) {
+                try {
+                    database = JSON.parse(localData);
+                    if (!database.settings) {
+                        database.settings = { vehicle: 'motor', fuelRate: 350 };
+                    }
+                } catch (e) {
+                    console.error("Gagal membaca database lokal, menggunakan setelan baru.", e);
+                }
+            }
+
+            tempSelectedVehicle = database.settings.vehicle;
+
+            // Set filter bulan saat ini
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            currentMonthFilter = `${year}-${month}`;
+
+            populateMonthFilter();
+
+            // Set tanggal hari ini ke form input
+            const todayStr = `${year}-${month}-${String(now.getDate()).padStart(2, '0')}`;
+            document.getElementById('order-date').value = todayStr;
+            document.getElementById('expense-date').value = todayStr;
+
+            renderApp();
+            switchTab('dashboard');
+        });
+
+        function persistDatabase() {
+            localStorage.setItem('ojolin_aja_automatic_v3', JSON.stringify(database));
+        }
+
+        // Penampil notifikasi modern
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            
+            if (isSuccess) {
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.className = 'w-4 h-4 text-emerald-400';
+            } else {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = 'w-4 h-4 text-rose-400';
+            }
+            
+            lucide.createIcons();
+            
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'bottom-24');
+            toast.classList.add('opacity-100', 'bottom-28');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'bottom-28');
+                toast.classList.add('opacity-0', 'pointer-events-none', 'bottom-24');
+            }, 3000);
+        }
+
+        // Navigasi Tab
+        function switchTab(tabId) {
+            currentTab = tabId;
+
+            const tabs = ['dashboard', 'tambah-order', 'tambah-pengeluaran', 'riwayat'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btnDesktop = document.getElementById(`btn-tab-${t}`);
+                const btnMobile = document.getElementById(`nav-btn-${t}`);
+
+                if (t === tabId) {
+                    section.classList.remove('hidden');
+                    btnDesktop.classList.add('tab-active');
+                    btnDesktop.classList.remove('text-slate-500');
+                    if (btnMobile) {
+                        btnMobile.classList.add('text-ojol-600', 'scale-110');
+                        btnMobile.classList.remove('text-slate-400');
+                    }
+                } else {
+                    section.classList.add('hidden');
+                    btnDesktop.classList.remove('tab-active');
+                    btnDesktop.classList.add('text-slate-500');
+                    if (btnMobile) {
+                        btnMobile.classList.remove('text-ojol-600', 'scale-110');
+                        btnMobile.classList.add('text-slate-400');
+                    }
+                }
+            });
+
+            if (tabId === 'tambah-order') {
+                toggleTollSection(); // Trigger view toll check
+                calculateRealtimeNet();
+            }
+
+            lucide.createIcons();
+        }
+
+        // Tampilkan filter rekapitulasi bulan
+        function populateMonthFilter() {
+            const select = document.getElementById('month-filter');
+            select.innerHTML = '';
+
+            let dates = [];
+            database.orders.forEach(o => dates.push(o.date));
+            database.expenses.forEach(e => dates.push(e.date));
+
+            const now = new Date();
+            const currMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            dates.push(currMonthStr);
+
+            let uniqueMonths = [...new Set(dates.map(d => d.substring(0, 7)))];
+            uniqueMonths.sort((a, b) => b.localeCompare(a));
+
+            uniqueMonths.forEach(m => {
+                const option = document.createElement('option');
+                option.value = m;
+                
+                const [y, mn] = m.split('-');
+                const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+                option.textContent = `${monthNames[parseInt(mn) - 1]} ${y}`;
+                
+                if (m === currentMonthFilter) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+
+        function formatRupiah(number) {
+            return 'Rp ' + Math.round(number).toLocaleString('id-ID');
+        }
+
+        // Mengatur Visibilitas Form Tol
+        function toggleTollSection() {
+            const selectedService = document.querySelector('input[name="order-service"]:checked').value;
+            const tollSection = document.getElementById('toll-section');
+
+            // Tol muncul JIKA jenis layanan yang dipilih adalah Mobil, ATAU tipe kendaraan default di pengaturan adalah Mobil
+            if (selectedService === 'Mobil' || database.settings.vehicle === 'mobil') {
+                tollSection.classList.remove('hidden');
+            } else {
+                tollSection.classList.add('hidden');
+                setTollOption(false); // reset state toll jika tersembunyi
+            }
+            calculateRealtimeNet();
+        }
+
+        // Switch Opsi Lewat Tol (Ya / Tidak)
+        function setTollOption(isActive) {
+            hasTollActive = isActive;
+            const btnNo = document.getElementById('btn-toll-no');
+            const btnYes = document.getElementById('btn-toll-yes');
+            const costContainer = document.getElementById('toll-cost-container');
+
+            if (isActive) {
+                btnYes.className = "px-3 py-1 text-xs font-bold rounded-md bg-blue-600 text-white shadow-sm transition";
+                btnNo.className = "px-3 py-1 text-xs font-bold rounded-md text-slate-500 transition hover:bg-slate-200/50";
+                costContainer.classList.remove('hidden');
+            } else {
+                btnNo.className = "px-3 py-1 text-xs font-bold rounded-md bg-white text-slate-700 shadow-sm transition";
+                btnYes.className = "px-3 py-1 text-xs font-bold rounded-md text-slate-500 transition hover:bg-slate-200/50";
+                costContainer.classList.add('hidden');
+                document.getElementById('order-toll-cost').value = ''; // Reset input biaya tol
+            }
+            calculateRealtimeNet();
+        }
+
+        // Live calculation (Pratinjau sebelum disimpan)
+        function calculateRealtimeNet() {
+            const grossVal = parseFloat(document.getElementById('order-gross').value) || 0;
+            const distanceVal = parseFloat(document.getElementById('order-distance').value) || 0;
+            const tollVal = hasTollActive ? (parseFloat(document.getElementById('order-toll-cost').value) || 0) : 0;
+            
+            // Periksa bensin berdasarkan tarif aktif per Km
+            const fuelCost = distanceVal * database.settings.fuelRate;
+            const cleanEarnings = Math.max(0, grossVal - fuelCost - tollVal);
+
+            document.getElementById('preview-fuel').textContent = formatRupiah(fuelCost);
+            document.getElementById('preview-toll').textContent = formatRupiah(tollVal);
+            document.getElementById('preview-net').textContent = formatRupiah(cleanEarnings);
+        }
+
+        // Modal Target Bulanan
+        function openTargetModal() {
+            const modal = document.getElementById('target-modal');
+            document.getElementById('target-input-value').value = database.monthlyTarget;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.children[0].classList.remove('scale-95');
+                modal.children[0].classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeTargetModal() {
+            const modal = document.getElementById('target-modal');
+            modal.children[0].classList.remove('scale-100');
+            modal.children[0].classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 150);
+        }
+
+        function saveTarget() {
+            const val = parseInt(document.getElementById('target-input-value').value);
+            if (isNaN(val) || val <= 0) {
+                showToast("Target bulanan tidak valid!", false);
+                return;
+            }
+            database.monthlyTarget = val;
+            persistDatabase();
+            closeTargetModal();
+            renderApp();
+            showToast("Target bulanan berhasil diperbarui!");
+        }
+
+        // Modal Setelan Tarif Bensin Kendaraan
+        function openSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            document.getElementById('settings-rate').value = database.settings.fuelRate;
+            
+            tempSelectedVehicle = database.settings.vehicle;
+            updateSettingsUI();
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.children[0].classList.remove('scale-95');
+                modal.children[0].classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.children[0].classList.remove('scale-100');
+            modal.children[0].classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 150);
+        }
+
+        function selectVehicleType(type) {
+            tempSelectedVehicle = type;
+            document.getElementById('settings-rate').value = PRESETS[type].rate;
+            updateSettingsUI();
+        }
+
+        function updateSettingsUI() {
+            const btnMotor = document.getElementById('sett-btn-motor');
+            const btnMobil = document.getElementById('sett-btn-mobil');
+
+            if (tempSelectedVehicle === 'motor') {
+                btnMotor.className = "border-2 border-ojol-500 bg-ojol-50/30 rounded-xl p-3 flex flex-col items-center gap-1.5 text-xs font-bold text-slate-700 transition";
+                btnMotor.querySelector('i').className = "w-6 h-6 text-ojol-600";
+                
+                btnMobil.className = "border-2 border-slate-100 rounded-xl p-3 flex flex-col items-center gap-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50";
+                btnMobil.querySelector('i').className = "w-6 h-6 text-slate-400";
+            } else {
+                btnMobil.className = "border-2 border-ojol-500 bg-ojol-50/30 rounded-xl p-3 flex flex-col items-center gap-1.5 text-xs font-bold text-slate-700 transition";
+                btnMobil.querySelector('i').className = "w-6 h-6 text-ojol-600";
+                
+                btnMotor.className = "border-2 border-slate-100 rounded-xl p-3 flex flex-col items-center gap-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50";
+                btnMotor.querySelector('i').className = "w-6 h-6 text-slate-400";
+            }
+            lucide.createIcons();
+        }
+
+        function saveSettings() {
+            const rateVal = parseInt(document.getElementById('settings-rate').value);
+            if (isNaN(rateVal) || rateVal < 0) {
+                showToast("Setelan tarif kilometer tidak valid!", false);
+                return;
+            }
+
+            database.settings.vehicle = tempSelectedVehicle;
+            database.settings.fuelRate = rateVal;
+            persistDatabase();
+
+            closeSettingsModal();
+            toggleTollSection(); // update visibilitas toll di form jika saat ini sedang terbuka
+            renderApp();
+            showToast("Konfigurasi tarif bensin diupdate!");
+        }
+
+        // Menyimpan log Orderan baru
+        function saveOrder(event) {
+            event.preventDefault();
+            
+            const date = document.getElementById('order-date').value;
+            const platform = document.querySelector('input[name="order-platform"]:checked').value;
+            const service = document.querySelector('input[name="order-service"]:checked').value;
+            const gross = parseFloat(document.getElementById('order-gross').value) || 0;
+            const distance = parseFloat(document.getElementById('order-distance').value) || 0;
+            const tollCost = hasTollActive ? (parseFloat(document.getElementById('order-toll-cost').value) || 0) : 0;
+            const note = document.getElementById('order-note').value;
+
+            if (!date) {
+                showToast("Harap tentukan tanggal kerja!", false);
+                return;
+            }
+
+            // Simpan snapshot konfigurasi kendaraan yang aktif saat pencatatan dibuat
+            const fuelRateSnapshot = database.settings.fuelRate;
+            const vehicleSnapshot = database.settings.vehicle;
+            const calculatedFuelCost = distance * fuelRateSnapshot;
+
+            const newOrder = {
+                id: 'ord-' + Date.now(),
+                type: 'order',
+                date,
+                platform,
+                service,
+                gross,
+                distance,
+                fuelRateSnapshot,
+                vehicleSnapshot,
+                fuelCost: calculatedFuelCost,
+                tollCost,
+                hasToll: hasTollActive,
+                note
+            };
+
+            database.orders.push(newOrder);
+            persistDatabase();
+            
+            // Bersihkan input form
+            document.getElementById('order-gross').value = '';
+            document.getElementById('order-distance').value = '';
+            document.getElementById('order-note').value = '';
+            setTollOption(false); // Reset toogle tol ke tidak
+
+            // Auto track bulan untuk filter rekap
+            const orderMonth = date.substring(0, 7);
+            if (orderMonth !== currentMonthFilter) {
+                currentMonthFilter = orderMonth;
+                populateMonthFilter();
+            }
+
+            renderApp();
+            showToast("Orderan berhasil dicatat!");
+            switchTab('dashboard');
+        }
+
+        // Menyimpan log Pengeluaran Lain
+        function saveExpense(event) {
+            event.preventDefault();
+
+            const date = document.getElementById('expense-date').value;
+            const category = document.querySelector('input[name="expense-category"]:checked').value;
+            const cost = parseFloat(document.getElementById('expense-cost').value) || 0;
+            const note = document.getElementById('expense-note').value;
+
+            if (!date) {
+                showToast("Pilih tanggal transaksi terlebih dahulu!", false);
+                return;
+            }
+
+            const newExpense = {
+                id: 'exp-' + Date.now(),
+                type: 'expense',
+                date,
+                category,
+                cost,
+                note
+            };
+
+            database.expenses.push(newExpense);
+            persistDatabase();
+
+            document.getElementById('expense-cost').value = '';
+            document.getElementById('expense-note').value = '';
+
+            const expenseMonth = date.substring(0, 7);
+            if (expenseMonth !== currentMonthFilter) {
+                currentMonthFilter = expenseMonth;
+                populateMonthFilter();
+            }
+
+            renderApp();
+            showToast("Pengeluaran operasional berhasil disimpan!");
+            switchTab('dashboard');
+        }
+
+        // Hapus log
+        function deleteItem(type, id) {
+            if (type === 'order') {
+                database.orders = database.orders.filter(item => item.id !== id);
+            } else if (type === 'expense') {
+                database.expenses = database.expenses.filter(item => item.id !== id);
+            }
+            persistDatabase();
+            renderApp();
+            showToast("Data transaksi dihapus.");
+        }
+
+        // Engine Utama Aplikasi
+        function renderApp() {
+            const filterEl = document.getElementById('month-filter');
+            if (filterEl && filterEl.value) {
+                currentMonthFilter = filterEl.value;
+            }
+
+            const filteredOrders = database.orders.filter(o => o.date.substring(0, 7) === currentMonthFilter);
+            const filteredExpenses = database.expenses.filter(e => e.date.substring(0, 7) === currentMonthFilter);
+
+            let totalGross = 0;
+            let totalFuelCost = 0;        
+            let totalTollCost = 0;       // Total Tol terhitung otomatis
+            let totalDistance = 0;       
+            let totalGeneralExpenses = 0; 
+
+            let serviceBreakdown = { Penumpang: 0, Makanan: 0, Barang: 0, Mobil: 0 };
+            let platformBreakdown = { Gojek: 0, Grab: 0, Maxim: 0, ShopeeFood: 0 };
+
+            filteredOrders.forEach(o => {
+                totalGross += o.gross;
+                totalDistance += o.distance;
+                
+                // Integrasi perhitungan Tol & Bensin
+                const computedFuel = o.fuelCost !== undefined ? o.fuelCost : (o.distance * (o.fuelRateSnapshot || database.settings.fuelRate));
+                const computedToll = o.tollCost || 0;
+
+                totalFuelCost += computedFuel;
+                totalTollCost += computedToll;
+
+                const itemNet = Math.max(0, o.gross - computedFuel - computedToll);
+
+                if (serviceBreakdown[o.service] !== undefined) {
+                    serviceBreakdown[o.service] += itemNet;
+                }
+                if (platformBreakdown[o.platform] !== undefined) {
+                    platformBreakdown[o.platform] += itemNet;
+                }
+            });
+
+            filteredExpenses.forEach(e => {
+                totalGeneralExpenses += e.cost;
+            });
+
+            // Laba Bersih Total = Kotor - Bensin - Tol - Pengeluaran Lain
+            const absoluteNetEarnings = Math.max(0, totalGross - totalFuelCost - totalTollCost - totalGeneralExpenses);
+            const totalBebanJalan = totalFuelCost + totalTollCost + totalGeneralExpenses;
+
+            // Render Target Progress Bar
+            if (document.getElementById('target-value')) {
+                document.getElementById('target-value').textContent = formatRupiah(database.monthlyTarget);
+            }
+            const percentage = database.monthlyTarget > 0 ? Math.min(100, Math.round((absoluteNetEarnings / database.monthlyTarget) * 100)) : 0;
+            if (document.getElementById('target-percentage')) {
+                document.getElementById('target-percentage').textContent = `${percentage}%`;
+            }
+            if (document.getElementById('target-progress-bar')) {
+                document.getElementById('target-progress-bar').style.width = `${percentage}%`;
+            }
+
+            // Update Statistik Grid
+            document.getElementById('total-net-monthly').textContent = formatRupiah(absoluteNetEarnings);
+            document.getElementById('stat-gross').textContent = formatRupiah(totalGross);
+            document.getElementById('stat-expense').textContent = formatRupiah(totalBebanJalan);
+            document.getElementById('stat-mileage').textContent = `${totalDistance.toFixed(1)} Km`;
+
+            // Active Vehicle Status Bar
+            const vIcon = document.getElementById('dashboard-vehicle-icon');
+            const vText = document.getElementById('dashboard-vehicle-text');
+            if (database.settings.vehicle === 'motor') {
+                vIcon.innerHTML = `<i data-lucide="bike" class="w-5 h-5"></i>`;
+                vText.textContent = `Motor (Estimasi: ${formatRupiah(database.settings.fuelRate)} / Km)`;
+            } else {
+                vIcon.innerHTML = `<i data-lucide="car" class="w-5 h-5"></i>`;
+                vText.textContent = `Mobil (Estimasi: ${formatRupiah(database.settings.fuelRate)} / Km)`;
+            }
+
+            // Laba Bersih Hari Ini (Quick Status Tag)
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const todayOrders = database.orders.filter(o => o.date === todayStr);
+            const todayExpenses = database.expenses.filter(e => e.date === todayStr);
+
+            let todayNet = 0;
+            todayOrders.forEach(o => {
+                const computedFuel = o.fuelCost !== undefined ? o.fuelCost : (o.distance * (o.fuelRateSnapshot || database.settings.fuelRate));
+                const computedToll = o.tollCost || 0;
+                todayNet += (o.gross - computedFuel - computedToll);
+            });
+            todayExpenses.forEach(e => {
+                todayNet -= e.cost;
+            });
+            document.getElementById('quick-net').textContent = formatRupiah(Math.max(0, todayNet));
+
+            // Service Breakdown bars
+            const maxServiceEarn = Math.max(...Object.values(serviceBreakdown), 1);
+            document.getElementById('breakdown-passenger').textContent = formatRupiah(serviceBreakdown.Penumpang);
+            document.getElementById('progress-passenger').style.width = `${(serviceBreakdown.Penumpang / maxServiceEarn) * 100}%`;
+            
+            document.getElementById('breakdown-food').textContent = formatRupiah(serviceBreakdown.Makanan);
+            document.getElementById('progress-food').style.width = `${(serviceBreakdown.Makanan / maxServiceEarn) * 100}%`;
+            
+            document.getElementById('breakdown-delivery').textContent = formatRupiah(serviceBreakdown.Barang);
+            document.getElementById('progress-delivery').style.width = `${(serviceBreakdown.Barang / maxServiceEarn) * 100}%`;
+            
+            document.getElementById('breakdown-car').textContent = formatRupiah(serviceBreakdown.Mobil);
+            document.getElementById('progress-car').style.width = `${(serviceBreakdown.Mobil / maxServiceEarn) * 100}%`;
+
+            // Platform list
+            const platformContainer = document.getElementById('platform-dominance-list');
+            platformContainer.innerHTML = '';
+            const totalNetAllPlatforms = Object.values(platformBreakdown).reduce((a, b) => a + b, 0) || 1;
+
+            Object.entries(platformBreakdown).forEach(([plat, val]) => {
+                const platPercentage = Math.round((val / totalNetAllPlatforms) * 100);
+                let brandBg = 'bg-slate-50', brandColor = 'text-slate-800', borderTheme = 'border-slate-100';
+                
+                if (plat === 'Gojek') { brandBg = 'bg-emerald-50'; brandColor = 'text-emerald-700'; borderTheme = 'border-emerald-100'; }
+                else if (plat === 'Grab') { brandBg = 'bg-green-50'; brandColor = 'text-green-700'; borderTheme = 'border-green-100'; }
+                else if (plat === 'Maxim') { brandBg = 'bg-yellow-50'; brandColor = 'text-amber-800'; borderTheme = 'border-yellow-200'; }
+                else if (plat === 'ShopeeFood') { brandBg = 'bg-orange-50'; brandColor = 'text-orange-700'; borderTheme = 'border-orange-100'; }
+
+                const node = document.createElement('div');
+                node.className = `${brandBg} ${borderTheme} border-2 rounded-2xl p-3 space-y-1`;
+                node.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold ${brandColor}">${plat}</span>
+                        <span class="text-[10px] font-bold text-slate-400">${platPercentage}%</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-slate-800">${formatRupiah(val)}</div>
+                `;
+                platformContainer.appendChild(node);
+            });
+
+            // Riwayat Rendering
+            const combinedList = [
+                ...filteredOrders.map(o => ({...o, timestamp: new Date(o.date).getTime()})),
+                ...filteredExpenses.map(e => ({...e, timestamp: new Date(e.date).getTime()}))
+            ];
+            combinedList.sort((a, b) => b.timestamp - a.timestamp || b.id.localeCompare(a.id));
+
+            if (document.getElementById('transaction-count')) {
+                document.getElementById('transaction-count').textContent = `${combinedList.length} Item`;
+            }
+
+            const listContainer = document.getElementById('transaction-list');
+            const emptyState = document.getElementById('empty-state');
+            listContainer.innerHTML = '';
+
+            if (combinedList.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                
+                combinedList.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-start justify-between gap-3 transition-all hover:border-slate-200';
+                    const itemDateIndo = parseDateIndo(item.date);
+
+                    if (item.type === 'order') {
+                        const computedFuel = item.fuelCost !== undefined ? item.fuelCost : (item.distance * (item.fuelRateSnapshot || database.settings.fuelRate));
+                        const computedToll = item.tollCost || 0;
+                        const cleanEarnings = Math.max(0, item.gross - computedFuel - computedToll);
+                        
+                        let serviceIcon = 'navigation';
+                        let serviceColor = 'text-blue-500 bg-blue-50';
+                        if (item.service === 'Makanan') { serviceIcon = 'soup'; serviceColor = 'text-orange-500 bg-orange-50'; }
+                        if (item.service === 'Barang') { serviceIcon = 'package'; serviceColor = 'text-purple-500 bg-purple-50'; }
+                        if (item.service === 'Mobil') { serviceIcon = 'car'; serviceColor = 'text-emerald-500 bg-emerald-50'; }
+
+                        const vehicleTypeLabel = item.vehicleSnapshot === 'mobil' ? 'Mobil' : 'Motor';
+
+                        card.innerHTML = `
+                            <div class="flex items-start gap-3 flex-1">
+                                <div class="p-2.5 rounded-xl ${serviceColor} mt-0.5 shrink-0">
+                                    <i data-lucide="${serviceIcon}" class="w-5 h-5"></i>
+                                </div>
+                                <div class="space-y-1 overflow-hidden">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-xs font-extrabold text-slate-800">${item.platform} - ${item.service}</span>
+                                        <span class="text-[9px] bg-slate-100 text-slate-600 font-medium px-2 py-0.5 rounded-full whitespace-nowrap">${itemDateIndo}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 space-y-0.5">
+                                        <p>Tarif Kotor: <strong class="text-slate-700">${formatRupiah(item.gross)}</strong></p>
+                                        <p class="flex items-center gap-1 flex-wrap text-amber-700 font-medium">
+                                            <i data-lucide="milestone" class="w-3.5 h-3.5 text-amber-600"></i>
+                                            Jarak: ${item.distance} Km (${vehicleTypeLabel})
+                                        </p>
+                                        <div class="flex flex-col gap-0.5 mt-1 border-t border-slate-100 pt-1">
+                                            <span class="text-rose-500 font-medium flex items-center gap-1">
+                                                <i data-lucide="fuel" class="w-3.5 h-3.5 text-rose-500"></i>
+                                                Bensin: -${formatRupiah(computedFuel)}
+                                            </span>
+                                            ${computedToll > 0 ? `
+                                            <span class="text-blue-600 font-medium flex items-center gap-1">
+                                                <i data-lucide="signpost" class="w-3.5 h-3.5 text-blue-500"></i>
+                                                Biaya Tol: -${formatRupiah(computedToll)}
+                                            </span>` : ''}
+                                        </div>
+                                        ${item.note ? `<p class="text-slate-400 italic mt-1 font-medium">"${item.note}"</p>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end gap-2 justify-between h-full min-h-[65px] shrink-0">
+                                <div class="text-right">
+                                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wide">Bersih</p>
+                                    <span class="text-xs font-bold text-ojol-600">${formatRupiah(cleanEarnings)}</span>
+                                </div>
+                                <button onclick="deleteItem('order', '${item.id}')" class="text-slate-300 hover:text-rose-500 p-1 rounded-lg hover:bg-rose-50 transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        let expIcon = 'more-horizontal';
+                        if (item.category === 'Makan') expIcon = 'coffee';
+                        if (item.category === 'Servis') expIcon = 'wrench';
+                        if (item.category === 'Beli Kuota') expIcon = 'phone-call';
+
+                        card.innerHTML = `
+                            <div class="flex items-start gap-3 flex-1">
+                                <div class="p-2.5 rounded-xl bg-rose-50 text-rose-500 mt-0.5 shrink-0">
+                                    <i data-lucide="${expIcon}" class="w-5 h-5"></i>
+                                </div>
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-xs font-extrabold text-slate-800">Keluar: ${item.category}</span>
+                                        <span class="text-[9px] bg-slate-100 text-slate-600 font-medium px-2 py-0.5 rounded-full">${itemDateIndo}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500">${item.note ? `"${item.note}"` : 'Operasional Harian'}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end gap-2 justify-between h-full min-h-[65px] shrink-0">
+                                <div class="text-right">
+                                    <p class="text-[9px] text-rose-400 font-bold uppercase tracking-wide">Pengeluaran</p>
+                                    <span class="text-xs font-bold text-rose-600">-${formatRupiah(item.cost)}</span>
+                                </div>
+                                <button onclick="deleteItem('expense', '${item.id}')" class="text-slate-300 hover:text-rose-500 p-1 rounded-lg hover:bg-rose-50 transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    listContainer.appendChild(card);
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        function parseDateIndo(dateString) {
+            const parts = dateString.split('-');
+            if (parts.length !== 3) return dateString;
+            
+            const day = parseInt(parts[2]);
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+            const monthIndex = parseInt(parts[1]) - 1;
+            
+            return `${day} ${monthNames[monthIndex]}`;
+        }
+    </script>
+</body>
+</html>
+
+```
